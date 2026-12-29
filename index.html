@@ -423,6 +423,10 @@ td .sub{display:block;color:var(--ink-2);font-size:.82rem;overflow-wrap:anywhere
 .legend{font-size:.85rem;color:var(--ink-2)}
 .legend code{color:var(--gold-ink);font-family:var(--f-ui);font-weight:500}
 .qr-box{display:grid;justify-items:center;gap:14px;text-align:center}
+.inv-wer{margin-bottom:18px}.inv-chips{display:flex;flex-wrap:wrap;gap:12px 28px}.inv-chips .toolbar{margin:0}
+.card-frame{display:grid;place-items:center;min-height:200px;transition:opacity .2s}.card-frame[aria-busy=true]{opacity:.55}.card-frame img{display:block;width:100%;max-width:420px;height:auto;border:1px solid var(--rule);box-shadow:0 10px 30px rgba(31,42,35,.12)}
+.card-box .btn[disabled]{opacity:.5;cursor:default}
+.qr-only{margin-top:18px}.qr-only summary{cursor:pointer;font-family:var(--f-ui);font-size:.95rem;color:var(--gold-ink)}.qr-only .qr-box{margin-top:16px}
 .inv-box .actions{margin-top:14px}.inv-box .hint{margin-top:12px}.inv-box textarea{font-size:1rem;line-height:1.5}
 .qr-frame{background:#ffffff;padding:16px;border:1px solid var(--rule);line-height:0}
 .qr-frame img,.qr-frame canvas{display:block;width:240px;height:240px;max-width:100%}
@@ -630,7 +634,7 @@ const CONFIG = Object.assign({
   UMGEBUNG: ''
 }, (typeof window !== 'undefined' && window.PL_CONFIG) || {});
 
-const VERSION = '29.12.2026'; // steht in der Verwaltung im Kasten «Links»
+const VERSION = '29.12.2026-2'; // steht in der Verwaltung im Kasten «Links»
 const DEMO = !CONFIG.API_URL;
 const DEMO_CODE = 'AMORE', DEMO_ADMIN = 'ADMIN';
 const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -865,7 +869,7 @@ const S = {
   contact: { name:'', email:'', phone:'', address:'', wa:false, done: store.get('pl_contact') || '', fresh:false },
   admin: { code: sess.get('pl_admin') || '', data: null, tab: 'overview', filter: 'all', q: '', busy: false, error: '',
     msg: { audience:'yes', titleDe:'', textDe:'', titleIt:'', textIt:'', email:true, news:true, team:true, confirm:false, busy:false, result:null },
-    wa: { tpl:'reminder', audience:'yes', de:'', it:'' }, qrCode: true, inv: { name:'', lang:'de', multi:null }, test: null,
+    wa: { tpl:'reminder', audience:'yes', de:'', it:'' }, qrCode: true, inv: { name:'', lang:'de', multi:null, fertig:false }, card: null, place: null, qrOpen: false, test: null,
     relDate: {}, relBusy: null, modeConfirm: null, modeBusy: false, modeMsg: '' }
 };
 if (params.get('code')) store.set('pl_code', params.get('code'));
@@ -2525,16 +2529,26 @@ function adminQr(){
   const A = S.admin, st = A.data.status || {};
   const base = st.siteUrl || (location.origin + location.pathname);
   const url = base + (A.qrCode && st.guestCode ? (base.includes('?') ? '&' : '?') + 'code=' + encodeURIComponent(st.guestCode) : '');
-  return '<div class="cols"><section class="box qr-box"><h2>QR-Code für Einladung und Tische</h2><p>Gäste scannen den Code mit der Handykamera und landen direkt auf der Webseite.</p>' +
+  const V = A.inv, ihr = inviteMulti();
+  const chip = (attr, k, l, on) => '<button type="button" class="chip" ' + attr + '="' + k + '" aria-pressed="' + on + '">' + l + '</button>';
+  return '<section class="box inv-wer"><h2>Gäste einladen</h2><p>Namen eintippen, dann das Bild oder den Text kopieren und in WhatsApp einfügen. Ohne Namen passt die Einladung für alle.</p>' +
+    '<div class="field"><label for="invName">Name (freiwillig)</label><input id="invName" value="' + esc(V.name) + '" placeholder="z.B. Lars oder Familie Mustermann" autocomplete="off" maxlength="120"></div>' +
+    '<div class="inv-chips"><div class="toolbar"><span class="label">Sprache</span>' + chip('data-invlang', 'de', 'Deutsch', V.lang === 'de') + chip('data-invlang', 'it', 'Italiano', V.lang === 'it') + '</div>' +
+    '<div class="toolbar"><span class="label">Für</span>' + chip('data-invmulti', '0', 'eine Person (du)', !ihr) + chip('data-invmulti', '1', 'mehrere (ihr)', ihr) + '</div></div></section>' +
+    '<div class="cols"><section class="box card-box"><h2>Als Bild</h2><div class="card-frame" id="cardFrame" aria-busy="true"><p class="hint">Bild wird erstellt …</p></div>' +
+    '<div class="actions">' + (kannTeilen() ? '<button type="button" class="btn" data-card="share" disabled>Bild teilen</button><button type="button" class="btn btn-ghost" data-card="copy" disabled>Bild kopieren</button>' : '<button type="button" class="btn" data-card="copy" disabled>Bild kopieren</button>') +
+    '<button type="button" class="btn btn-ghost" data-card="save" disabled>Bild speichern</button></div>' +
+    '<p class="hint">Am besten Bild und Text zusammen schicken: Den Link im Text kann man direkt antippen, den QR-Code im Bild scannt man mit einem zweiten Handy.</p></section>' + inviteBox(url) + '</div>' +
+    '<details class="box qr-only" id="qrOnly"' + (A.qrOpen ? ' open' : '') + '><summary>Nur der QR-Code (für Tischkarten und gedruckte Einladungen)</summary><div class="qr-box"><p>Gäste scannen den Code mit der Handykamera und landen direkt auf der Webseite.</p>' +
     '<label class="check"><input type="checkbox" id="qrCode"' + (A.qrCode ? ' checked' : '') + '> Gästecode im Link (Gäste müssen ihn nicht eintippen)</label>' +
     '<div class="qr-frame" id="qr" data-url="' + esc(url) + '"></div><p class="url">' + esc(url) + '</p>' +
-    '<p class="hint">Bild speichern: lange auf den Code drücken (Handy) oder Rechtsklick und «Bild speichern unter» (Computer).</p>' +
-    (!st.siteUrl && !DEMO ? '<p class="form-error">Tipp: Trag im Google Sheet unter «Webseite_URL» die richtige Adresse ein.</p>' : '') + '</section>' + inviteBox(url) + '</div>';
+    '<p class="hint">QR-Code speichern: lange auf den Code drücken (Handy) oder Rechtsklick und «Bild speichern unter» (Computer).</p></div></details>' +
+    (!st.siteUrl && !DEMO ? '<p class="form-error">Tipp: Trag im Google Sheet unter «Webseite_URL» die richtige Adresse ein.</p>' : '');
 }
 /* Persönliche Nachricht zum Kopieren: Name eintippen, Text kopieren, in WhatsApp oder Mail einfügen.
    Save the Date: ohne Frist. Einladung: mit Link zur Anmeldung und Anmeldeschluss. */
 function dateIn(lang, iso, opts){ const keep = S.lang; S.lang = lang; try { return fmtDate(iso, opts); } finally { S.lang = keep; } }
-function inviteMulti(){ const V = S.admin.inv; return V.multi != null ? V.multi : (!V.name.trim() || /famil|\bfam\b|&|\+|,|\s(und|e|ed)\s/i.test(V.name)); }
+function inviteMulti(){ const V = S.admin.inv; return V.multi != null ? V.multi : (!V.name.trim() || /fami[lg]|\bfam\b|eheleute|coniugi|[&+,\/]|\s(und|mit|e|ed|con)\s/i.test(V.name)); }
 function inviteText(url){
   const V = S.admin.inv, st = S.admin.data.status || {}, it = V.lang === 'it', ihr = inviteMulti(), name = V.name.trim().replace(/\s+/g, ' ');
   const link = url + (url.includes('?') ? '&' : '?') + 'lang=' + V.lang, code = String(st.guestCode || ''), imLink = /[?&]code=/.test(url), std = st.mode === 'std';
@@ -2559,16 +2573,115 @@ function inviteText(url){
   return z.filter(x => x !== null).join('\n').replace(/^(Hallo|Ciao) \n/, '$1\n').trim();
 }
 function inviteBox(url){
-  const V = S.admin.inv, st = S.admin.data.status || {}, ihr = inviteMulti();
-  const chip = (attr, k, l, on) => '<button type="button" class="chip" ' + attr + '="' + k + '" aria-pressed="' + on + '">' + l + '</button>';
-  return '<section class="box inv-box"><h2>Persönliche Nachricht</h2><p>Namen eintippen, Nachricht kopieren und in WhatsApp oder in einer Mail einfügen.</p>' +
-    '<div class="field"><label for="invName">1. Name</label><input id="invName" value="' + esc(V.name) + '" placeholder="z.B. Familie Mustermann" autocomplete="off" maxlength="120"></div>' +
-    '<div class="toolbar" style="margin:14px 0 0"><span class="label">Sprache</span>' + chip('data-invlang', 'de', 'Deutsch', V.lang === 'de') + chip('data-invlang', 'it', 'Italiano', V.lang === 'it') + '</div>' +
-    '<div class="toolbar" style="margin:10px 0 14px"><span class="label">Für</span>' + chip('data-invmulti', '0', 'eine Person (du)', !ihr) + chip('data-invmulti', '1', 'mehrere (ihr)', ihr) + '</div>' +
-    '<div class="field"><label for="invText">2. Nachricht</label><textarea id="invText" rows="14" data-url="' + esc(url) + '">' + esc(inviteText(url)) + '</textarea></div>' +
-    '<div class="actions"><button type="button" class="btn" data-inv-copy>3. Nachricht kopieren</button></div>' +
-    '<p class="hint">' + (st.mode === 'std' ? 'Im Moment ist die Phase «Save the Date»: Die Nachricht lädt zum Vormerken ein. Nach dem Umschalten auf «Einladung» steht hier der Text mit Anmeldung und Anmeldeschluss.'
-      : 'Im Moment ist die Phase «Einladung»: Die Nachricht enthält den Anmeldeschluss' + (st.deadline ? '.' : ', sobald er in der Tabelle steht.')) + ' Den Text könnt ihr vor dem Kopieren noch ändern.</p></section>';
+  const st = S.admin.data.status || {};
+  return '<section class="box inv-box"><h2>Als Text</h2>' +
+    '<div class="field"><label for="invText">Nachricht</label><textarea id="invText" rows="14" data-url="' + esc(url) + '">' + esc(inviteText(url)) + '</textarea></div>' +
+    '<div class="actions"><button type="button" class="btn" data-inv-copy>Text kopieren</button></div>' +
+    '<p class="hint">' + (st.mode === 'std' ? 'Im Moment ist die Phase «Save the Date»: Bild und Text laden zum Vormerken ein. Nach dem Umschalten auf «Einladung» stehen hier Anmeldung und Anmeldeschluss.'
+      : 'Im Moment ist die Phase «Einladung»: Bild und Text enthalten den Anmeldeschluss' + (st.deadline ? '.' : ', sobald er in der Tabelle steht.')) + ' Den Text könnt ihr vor dem Kopieren noch ändern.</p></section>';
+}
+/* Einladung als Bild: Paarfoto, Name, Datum, kurzer Text und QR-Code. Entsteht im Browser, wird nirgends gespeichert. */
+function kannTeilen(){ try { return matchMedia('(pointer:coarse)').matches && !!navigator.canShare && navigator.canShare({ files: [new File([''], 'x.png', { type:'image/png' })] }); } catch(e){ return false; } }
+let qrLibP = null;
+function qrLib(){
+  if (window.QRCode) return Promise.resolve();
+  if (!qrLibP) qrLibP = new Promise((ok, no) => {
+    const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+    s.onload = () => ok(); s.onerror = () => { qrLibP = null; s.remove(); no(new Error('QR')); }; document.head.appendChild(s);
+  });
+  return qrLibP;
+}
+const cardFotos = {};
+function cardFoto(src){ return cardFotos[src] || (cardFotos[src] = new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => { delete cardFotos[src]; ok(null); }; im.src = src; })); }
+async function cardOrt(st){ // Ort steht nicht in den Verwaltungsdaten: einmal wie ein Gast lesen
+  const A = S.admin; if (A.place != null) return A.place;
+  try { const r = await api('content', { code: st.guestCode, device: deviceId() }); if (r && r.ok) { const o = r.content.settings.place; A.place = (typeof o === 'string' ? o : o && (o[A.inv.lang] || o.de)) || ''; } } catch(e){ /* ohne Ort weiter */ }
+  return A.place || '';
+}
+function cardWorte(st){
+  const V = S.admin.inv, it = V.lang === 'it', ihr = inviteMulti(), std = st.mode === 'std', name = V.name.trim().replace(/\s+/g, ' ');
+  const tag = st.date ? (it ? dateIn('it', st.date, { weekday:'long' }).replace(', ', ' ') : dateIn('de', st.date, { weekday:'long' })) : '', frist = !std && st.deadline ? dateIn(V.lang, st.deadline) : '';
+  return { tag: tag.charAt(0).toUpperCase() + tag.slice(1), kopf: std ? 'Save the Date' : (it ? 'Invito' : 'Einladung'), fuer: name ? (it ? 'Per ' : 'Für ') + name : '',
+    satz: it ? (std ? 'Ci sposiamo! ' + (ihr ? 'Segnatevi la data.' : 'Segnati la data.') : 'Ci sposiamo e vorremmo festeggiare con ' + (ihr ? 'voi.' : 'te.'))
+             : (std ? 'Wir heiraten! ' + (ihr ? 'Haltet euch diesen Tag frei.' : 'Halte dir diesen Tag frei.') : 'Wir heiraten und möchten mit ' + (ihr ? 'euch' : 'dir') + ' feiern.'),
+    was: std ? (it ? (ihr ? 'Lasciateci il vostro indirizzo:' : 'Lasciaci il tuo indirizzo:') : (ihr ? 'Gebt uns hier eure Adresse:' : 'Gib uns hier deine Adresse:')) : (it ? 'Informazioni e risposta:' : 'Infos und Anmeldung:'),
+    code: st.guestCode ? (it ? 'Codice: ' : 'Gästecode: ') + st.guestCode : '',
+    frist: frist ? (it ? (ihr ? 'Rispondete entro il ' : 'Rispondi entro il ') : (ihr ? 'Bitte antwortet bis ' : 'Bitte antworte bis ')) + frist : '' };
+}
+async function cardCanvas(url, st){
+  const W = 1080, H = 1500, w = cardWorte(st), F = { d:'"Bodoni Moda",Didot,Georgia,serif', b:'"EB Garamond",Georgia,serif', u:'Jost,Futura,sans-serif' };
+  const C = { papier:'#F8F6EC', tinte:'#22392C', leise:'#4B5A50', gold:'#B39248', goldtinte:'#7D6119' };
+  const laden = [qrLib(), cardFoto('bilder/paar.jpg').then(f => f || cardFoto('bilder/hg-start.jpg')), cardOrt(st)];
+  if (document.fonts && document.fonts.load) laden.push(...['400 90px "Bodoni Moda"', 'italic 400 60px "Bodoni Moda"', '400 36px "EB Garamond"', 'italic 400 46px "EB Garamond"', '400 26px Jost', '500 26px Jost'].map(f => document.fonts.load(f, 'Aäß&').catch(() => 0)));
+  const [, foto, ort] = await Promise.all(laden);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+  x.fillStyle = C.papier; x.fillRect(0, 0, W, H);
+  if (foto) { // Foto füllt den oberen Teil und läuft nach unten ins Papier aus
+    const fh = 930, m = Math.max(W / foto.naturalWidth, fh / foto.naturalHeight), bw = foto.naturalWidth * m, bh = foto.naturalHeight * m;
+    x.save(); x.beginPath(); x.rect(0, 0, W, fh); x.clip(); x.imageSmoothingQuality = 'high'; x.drawImage(foto, (W - bw) / 2, -(bh - fh) * .75, bw, bh); x.restore();
+    const g = x.createLinearGradient(0, 400, 0, 770); g.addColorStop(0, 'rgba(248,246,236,0)'); g.addColorStop(.6, 'rgba(248,246,236,.86)'); g.addColorStop(1, 'rgba(248,246,236,1)'); x.fillStyle = g; x.fillRect(0, 400, W, 560);
+    const o = x.createLinearGradient(0, 0, 0, 230); o.addColorStop(0, 'rgba(248,246,236,.85)'); o.addColorStop(1, 'rgba(248,246,236,0)'); x.fillStyle = o; x.fillRect(0, 0, W, 230);
+  }
+  x.strokeStyle = C.gold; x.lineWidth = 2; x.strokeRect(33, 33, W - 66, H - 66);
+  x.textBaseline = 'alphabetic';
+  const passt = (stil, gr, fam, text, max, min) => { let n = gr; do { x.font = stil + ' ' + n + 'px ' + fam; if (x.measureText(text).width <= max) break; n -= 2; } while (n > min); return n; };
+  const mitte = (text, y) => { x.textAlign = 'center'; x.fillText(text, W / 2, y); };
+  const gesperrt = (text, y, gr, sp) => { x.font = '500 ' + gr + 'px ' + F.u; x.textAlign = 'left'; const z = Array.from(text.toUpperCase()); let b = z.reduce((n, c) => n + x.measureText(c).width + sp, -sp), px = (W - b) / 2; z.forEach(c => { x.fillText(c, px, y); px += x.measureText(c).width + sp; }); };
+  const umbruch = (text, max, zeilen) => { const out = ['']; text.split(' ').forEach(t => { const i = out.length - 1, n = out[i] ? out[i] + ' ' + t : t; if (x.measureText(n).width <= max || !out[i] || out.length >= zeilen) out[i] = n; else out.push(t); }); return out; };
+  x.fillStyle = C.tinte; gesperrt(w.kopf, 112, 30, 11);
+  let y = w.fuer ? 716 : 764;
+  if (w.fuer) { // langer Name: zuerst kleiner, dann auf zwei Zeilen
+    x.fillStyle = C.goldtinte; const gr = passt('italic 400', 56, F.b, w.fuer, 900, 44); const z = umbruch(w.fuer, 900, 2);
+    if (z.length > 1) y -= 34; z.forEach((t, i) => { passt('italic 400', gr, F.b, t, 930, 24); mitte(t, y + i * (gr + 6)); }); y += (z.length - 1) * (gr + 6) + 116;
+  } else y += 50;
+  // Namen des Paars, das & in Gold
+  const teile = String(st.couple || '').split(/\s*&\s*/), gross = passt('400', 98, F.d, String(st.couple || ''), 860, 40);
+  if (teile.length === 2) {
+    x.textAlign = 'left'; x.font = '400 ' + gross + 'px ' + F.d; const a = x.measureText(teile[0]).width, c = x.measureText(teile[1]).width; x.font = 'italic 400 ' + Math.round(gross * .72) + 'px ' + F.d; const u = x.measureText('&').width, l = gross * .24, px = (W - a - c - u - 2 * l) / 2;
+    x.fillStyle = C.gold; x.fillText('&', px + a + l, y); x.fillStyle = C.tinte; x.font = '400 ' + gross + 'px ' + F.d; x.fillText(teile[0], px, y); x.fillText(teile[1], px + a + u + 2 * l, y);
+  } else { x.fillStyle = C.tinte; mitte(String(st.couple || ''), y); }
+  y += 80; if (w.tag) { x.fillStyle = C.tinte; passt('400', 44, F.d, w.tag, 900, 26); mitte(w.tag, y); }
+  if (ort) { y += 54; x.fillStyle = C.leise; const o = ort.length > 34 ? 20 : 25; gesperrt(ort, y, o, o * .28); }
+  y += 72; x.fillStyle = C.tinte; passt('400', 42, F.b, w.satz, 900, 26); mitte(w.satz, y);
+  // QR-Code: scharf aus den Modulen gezeichnet, mit weissem Rand
+  const ziel = url + (url.includes('?') ? '&' : '?') + 'lang=' + S.admin.inv.lang, hilf = document.createElement('div');
+  const q = new window.QRCode(hilf, { text: ziel, width: 256, height: 256, correctLevel: window.QRCode.CorrectLevel.M })._oQRCode, n = q.getModuleCount(), p = Math.floor(270 / n), rand = p * 4, seite = n * p + 2 * rand;
+  const qx = 84, qy = H - 74 - seite; x.fillStyle = '#ffffff'; x.fillRect(qx, qy, seite, seite); x.strokeStyle = 'rgba(179,146,72,.6)'; x.lineWidth = 1.5; x.strokeRect(qx, qy, seite, seite);
+  x.fillStyle = '#1D2B22'; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (q.isDark(i, j)) x.fillRect(qx + rand + j * p, qy + rand + i * p, p, p);
+  const tx0 = qx + seite + 42, tb = W - 74 - tx0; x.textAlign = 'left';
+  const zeilen = [[w.was, '400', 32, C.leise], [url.replace(/^https?:\/\//, '').replace(/[?#].*$/, '').replace(/\/$/, ''), '500', 38, C.tinte], [w.code, '400', 32, C.leise], [w.frist, '500', 32, C.goldtinte]].filter(z => z[0]);
+  let ty = qy + seite / 2 - (zeilen.length - 1) * 27 + 11; zeilen.forEach(z => { x.fillStyle = z[3]; passt(z[1], z[2], F.u, z[0], tb, 18); x.fillText(z[0], tx0, ty); ty += 54; });
+  return cv;
+}
+let cardNr = 0, cardTimer = null;
+function cardNeu(sofort){ clearTimeout(cardTimer); const A = S.admin; A.card = null; $$('[data-card]').forEach(b => { b.disabled = true; }); const f = $('#cardFrame'); if (f) f.setAttribute('aria-busy', 'true'); cardTimer = setTimeout(cardBauen, sofort ? 0 : 250); }
+async function cardBauen(){
+  const nr = ++cardNr, A = S.admin, iv = $('#invText'); if (!iv || !A.data) return;
+  let png = null, err = '';
+  try { const cv = await cardCanvas(iv.dataset.url, A.data.status || {}); png = await new Promise(ok => cv.toBlob(ok, 'image/png')); if (!png) err = 'leer'; }
+  catch(e){ err = e && e.name === 'SecurityError' ? 'Das Bild geht nur auf der Webseite im Internet, nicht mit der Datei auf dem Computer.' : 'Das Bild konnte nicht erstellt werden. Seite neu laden und nochmals versuchen.'; }
+  const f = $('#cardFrame'); if (nr !== cardNr || !f) return;
+  f.setAttribute('aria-busy', 'false');
+  if (err) { f.innerHTML = '<p class="form-error">' + esc(err) + '</p>'; return; }
+  if (A.cardUrl) URL.revokeObjectURL(A.cardUrl);
+  A.card = png; A.cardUrl = URL.createObjectURL(png);
+  const wer = A.inv.name.trim(); f.innerHTML = '<img src="' + A.cardUrl + '" width="1080" height="1500" alt="' + esc('Einladung als Bild' + (wer ? ' für ' + wer : '')) + '">';
+  $$('[data-card]').forEach(b => { b.disabled = false; });
+}
+async function cardAktion(was){
+  const A = S.admin, png = A.card, wer = A.inv.name.trim(), fuer = wer ? ' für ' + wer : ''; if (!png) return;
+  const datei = 'Einladung' + (wer ? '_' + wer.replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/Ä/g, 'Ae').replace(/Ö/g, 'Oe').replace(/Ü/g, 'Ue').normalize('NFD').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60) : '') + '.png';
+  if (was === 'copy') {
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]); A.inv.fertig = true; toast('Bild' + fuer + ' kopiert. Jetzt in WhatsApp einfügen.'); }
+    catch(e){ toast('Kopieren geht in diesem Browser nicht. Bitte «Bild speichern» nehmen.'); }
+    return;
+  }
+  if (was === 'share') {
+    try { await navigator.share({ files: [new File([png], datei, { type:'image/png' })] }); A.inv.fertig = true; }
+    catch(e){ if (!e || e.name !== 'AbortError') toast('Teilen geht hier nicht. Bitte «Bild speichern» nehmen.'); }
+    return;
+  }
+  const a = document.createElement('a'); a.href = A.cardUrl; a.download = datei; document.body.appendChild(a); a.click(); a.remove(); A.inv.fertig = true; toast('Bild' + fuer + ' gespeichert.');
 }
 function drawQr(){
   const el = $('#qr'); if (!el) return;
@@ -2577,11 +2690,7 @@ function drawQr(){
     try { new window.QRCode(el, { text: el.dataset.url, width: 480, height: 480, colorDark:'#2A2622', colorLight:'#ffffff', correctLevel: window.QRCode.CorrectLevel.M }); }
     catch(e){ el.textContent = 'QR-Code konnte nicht erstellt werden.'; }
   };
-  if (window.QRCode) return go();
-  const s = document.createElement('script');
-  s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
-  s.onload = go; s.onerror = () => { el.textContent = 'QR-Code-Bibliothek konnte nicht geladen werden.'; };
-  document.head.appendChild(s);
+  qrLib().then(go, () => { el.textContent = 'QR-Code-Bibliothek konnte nicht geladen werden.'; });
 }
 async function adminLoad(code){
   const A = S.admin; A.busy = true; A.error = ''; if (!A.data) render();
@@ -2655,19 +2764,21 @@ function bindAdmin(){
   const iv = $('#invText'); if (iv) {
     const hoch = () => { iv.style.height = 'auto'; iv.style.height = (iv.scrollHeight + 4) + 'px'; };
     iv.addEventListener('input', hoch); hoch();
-    const neu = () => { iv.value = inviteText(iv.dataset.url); hoch(); const m = inviteMulti(); $$('[data-invmulti]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.invmulti === '1') === m))); $$('[data-invlang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.invlang === A.inv.lang))); };
-    const nm = $('#invName'); nm.addEventListener('input', () => { A.inv.name = nm.value; neu(); });
-    $$('[data-invlang]').forEach(b => b.addEventListener('click', () => { A.inv.lang = b.dataset.invlang; neu(); }));
-    $$('[data-invmulti]').forEach(b => b.addEventListener('click', () => { A.inv.multi = b.dataset.invmulti === '1'; neu(); }));
+    const neu = sofort => { iv.value = inviteText(iv.dataset.url); hoch(); cardNeu(sofort); const m = inviteMulti(); $$('[data-invmulti]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.invmulti === '1') === m))); $$('[data-invlang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.invlang === A.inv.lang))); };
+    const nm = $('#invName'); nm.addEventListener('input', () => { if (A.inv.fertig) { A.inv.fertig = false; A.inv.multi = null; } A.inv.name = nm.value; neu(); }); // nächster Name: du/ihr wieder automatisch
+    $$('[data-invlang]').forEach(b => b.addEventListener('click', () => { A.inv.lang = b.dataset.invlang; neu(true); }));
+    $$('[data-invmulti]').forEach(b => b.addEventListener('click', () => { A.inv.multi = b.dataset.invmulti === '1'; neu(true); }));
+    $$('[data-card]').forEach(b => b.addEventListener('click', () => cardAktion(b.dataset.card)));
+    const qo = $('#qrOnly'); if (qo) qo.addEventListener('toggle', () => { A.qrOpen = qo.open; });
+    cardNeu(true);
     $('[data-inv-copy]').addEventListener('click', async () => {
-      if (!A.inv.name.trim()) { toast('Zuerst einen Namen eintippen.'); nm.focus(); return; }
       let ok = true; try { await navigator.clipboard.writeText(iv.value); } catch(e){ ok = false; }
       if (!ok) { iv.focus(); iv.select(); try { ok = document.execCommand('copy'); } catch(e){ ok = false; } }
-      toast(ok ? 'Nachricht für ' + A.inv.name.trim() + ' kopiert. Jetzt in WhatsApp oder Mail einfügen.' : 'Text ist markiert: bitte von Hand kopieren.');
-      A.inv.multi = null; // beim nächsten Namen wieder automatisch du/ihr
+      toast(ok ? 'Text' + (A.inv.name.trim() ? ' für ' + A.inv.name.trim() : '') + ' kopiert. Jetzt in WhatsApp oder Mail einfügen.' : 'Text ist markiert: bitte von Hand kopieren.');
+      if (ok) A.inv.fertig = true;
     });
   }
-  const qc = $('#qrCode'); if (qc) qc.addEventListener('change', () => { A.qrCode = qc.checked; render(); });
+  const qc = $('#qrCode'); if (qc) qc.addEventListener('change', () => { A.qrCode = qc.checked; render({ keepScroll: true }); });
   $$('[data-mode]').forEach(b => b.addEventListener('click', () => {
     if (b.dataset.mode === A.data.status.mode) { A.modeConfirm = null; render({ keepScroll: true }); return; }
     A.modeConfirm = b.dataset.mode; A.modeMsg = ''; render({ keepScroll: true });
