@@ -168,7 +168,7 @@ button{font:inherit}
 .tl-body.has-ic{padding-left:34px}
 .tl-place{margin-top:6px}
 .tl-desc{margin-top:8px;color:var(--ink-2)}
-@media (max-width:480px){.tl-item{grid-template-columns:3.7rem minmax(0,1fr);gap:0 14px}.tl-time{font-size:1.15rem;padding-top:.15em}.tl-body{padding-left:18px}.tl-body.has-ic{padding-left:28px}.tl-body h3{font-size:1.4rem}}
+@media (max-width:480px){.tl-item{grid-template-columns:3.6rem minmax(0,1fr);gap:0 23px}.tl-time{font-size:1.15rem;padding-top:.15em}.tl-body{padding-left:18px}.tl-body.has-ic{padding-left:28px}.tl-body h3{font-size:1.4rem}}
 .travel-note{max-width:62ch;margin:32px auto 0;text-align:center;color:var(--ink-2)}
 /* Programm über mehrere Tage (Vorabend) */
 .tl-day{text-align:center;margin:56px auto 28px;display:grid;gap:8px;justify-items:center}
@@ -322,7 +322,9 @@ button{font:inherit}
 .song-txt{display:grid;min-width:0;line-height:1.25}
 .song-txt b{font-weight:500;font-size:1.06rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .song-txt span{font-size:.95rem;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mine-tag{font-style:normal;font-family:var(--f-ui);font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-ink);background:var(--gold-wash);border-radius:999px;padding:.15em .6em;margin-left:.6em;vertical-align:.15em}
+.song-txt .song-sub{display:flex;align-items:center;gap:.6em;min-width:0;overflow:visible}
+.song-txt .song-artist{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mine-tag{flex:none;font-style:normal;font-family:var(--f-ui);font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-ink);background:var(--gold-wash);border-radius:999px;padding:.15em .6em;white-space:nowrap}
 .songs-box{background:var(--card);border:1px solid var(--rule);padding:22px clamp(14px,4vw,26px)}
 .songs-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:1px solid var(--rule);padding-bottom:12px;margin-bottom:6px}
 .songs-head h3{font-size:1.45rem}
@@ -421,6 +423,7 @@ td .sub{display:block;color:var(--ink-2);font-size:.82rem;overflow-wrap:anywhere
 .legend{font-size:.85rem;color:var(--ink-2)}
 .legend code{color:var(--gold-ink);font-family:var(--f-ui);font-weight:500}
 .qr-box{display:grid;justify-items:center;gap:14px;text-align:center}
+.inv-box .actions{margin-top:14px}.inv-box .hint{margin-top:12px}.inv-box textarea{font-size:1rem;line-height:1.5}
 .qr-frame{background:#ffffff;padding:16px;border:1px solid var(--rule);line-height:0}
 .qr-frame img,.qr-frame canvas{display:block;width:240px;height:240px;max-width:100%}
 .url{font-size:.85rem;color:var(--ink-2);overflow-wrap:anywhere}
@@ -627,6 +630,7 @@ const CONFIG = Object.assign({
   UMGEBUNG: ''
 }, (typeof window !== 'undefined' && window.PL_CONFIG) || {});
 
+const VERSION = '29.12.2026'; // steht in der Verwaltung im Kasten «Links»
 const DEMO = !CONFIG.API_URL;
 const DEMO_CODE = 'AMORE', DEMO_ADMIN = 'ADMIN';
 const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -647,7 +651,7 @@ const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nl2br = s => esc(s).replace(/\n/g, '<br>');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const isEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s).trim());
+const isEmail = s => { s = String(s).trim(); return /^[^\s@,;<>()]+@[^\s@,;<>().]+(\.[^\s@,;<>().]+)+$/.test(s) && !/\.\.|^\.|\.@/.test(s); };
 const firstName = n => String(n || '').trim().split(/\s+/)[0] || '';
 const waDigits = p => {
   let d = String(p || '').replace(/[^\d+]/g, '');
@@ -690,7 +694,7 @@ const T = {
     musicEmpty:'Noch keine Wünsche. Macht den Anfang!', musicMore:'Alle {n} Lieder anzeigen', musicLess:'Weniger anzeigen',
     musicThanks:'Danke! «{title}» steht auf der Wunschliste.', musicMerged:'«{title}» war schon gewünscht. Dein Herz ist dazugekommen.', musicAlready:'Du hast «{title}» schon ein Herz gegeben.',
     musicLimit:'Du hast dir schon {n} Lieder gewünscht. Den Liedern der anderen kannst du aber weiterhin ein Herz geben.', musicLeft:'Du kannst dir noch {n} Lieder wünschen.', musicLeftOne:'Du kannst dir noch 1 Lied wünschen.',
-    musicMine:'Dein Wunsch', musicRemoved:'Dein Wunsch ist zurückgezogen.', musicTest:'Test-Webseite: Es wurde nichts gespeichert.', musicClosed:'Die Musikwünsche sind gerade nicht offen.',
+    musicMine:'Dein Wunsch', musicRemoved:'Dein Wunsch ist zurückgezogen.', musicTest:'Test-Webseite: Es wurde nichts gespeichert.', testSaved:'Test-Webseite: Es wurde nichts gespeichert und keine E-Mail verschickt.', previewGift:'Vorschau: Diese Reservation ist echt. Danach sehen alle Gäste das Geschenk als vergeben. Rückgängig machen: im Sheet, Blatt Geschenke, «Reserviert_von» leeren.', musicClosed:'Die Musikwünsche sind gerade nicht offen.',
     musicHeartAria:'Herz für «{title}»', musicAnon:'Die Liste ist anonym. Niemand sieht, wer sich was gewünscht hat.', musicLimitShort:'Grenze erreicht', musicClear:'Suche leeren',
     weMarry:'Wir heiraten', days:'Tage', hours:'Stunden', minutes:'Minuten', seconds:'Sekunden', today:'Heute ist der grosse Tag!', past:'Danke, dass ihr mit uns gefeiert habt!',
     rsvpNow:'Jetzt anmelden', rsvpBy:'Bitte antworte bis {date}', newLabel:'Neu',
@@ -734,7 +738,7 @@ const T = {
     deadlinePassed:'Der Anmeldeschluss war am {date}. Du kannst dich trotzdem noch anmelden. Gib dem Brautpaar bitte zusätzlich kurz Bescheid.',
     deadlineClosed:'Der Anmeldeschluss war am {date}. Bitte meldet euch direkt beim Brautpaar oder bei den Trauzeugen.', closedError:'Der Anmeldeschluss ist vorbei. Bitte melde dich direkt beim Brautpaar.',
     thanksEyebrow:'Danke', thanksDefault:'Danke, dass ihr diesen Tag mit uns gefeiert habt! Hier könnt ihr eure Fotos mit uns teilen.', sharePhotos:'Fotos teilen',
-    previewBar:'Vorschau: Ihr seht alles. Gäste sehen nur, was freigegeben ist.', previewEnd:'Vorschau beenden',
+    previewBar:'Vorschau: Ihr seht alles, auch was Gäste noch nicht sehen. Achtung: Anmeldungen, Geschenk-Reservationen und Musikwünsche werden hier echt gespeichert.', previewEnd:'Vorschau beenden',
     hiddenNow:'Für Gäste noch ausgeblendet', hiddenFrom:'Für Gäste sichtbar ab {date}',
     gateHelp:'Den Gästecode findet ihr auf dem Save the Date oder der Einladung.',
     privacy:'Eure Angaben sehen nur das Brautpaar und die Trauzeugen. Sie werden nur für die Hochzeit verwendet.',
@@ -754,7 +758,7 @@ const T = {
     musicEmpty:'Ancora nessuna richiesta. Iniziate voi!', musicMore:'Mostra tutte le {n} canzoni', musicLess:'Mostra meno',
     musicThanks:'Grazie! «{title}» è nella lista.', musicMerged:'«{title}» era già nella lista. Abbiamo aggiunto il tuo cuore.', musicAlready:'Hai già dato un cuore a «{title}».',
     musicLimit:'Hai già chiesto {n} canzoni. Puoi comunque dare un cuore alle canzoni degli altri.', musicLeft:'Puoi ancora chiedere {n} canzoni.', musicLeftOne:'Puoi ancora chiedere 1 canzone.',
-    musicMine:'La tua richiesta', musicRemoved:'Richiesta ritirata.', musicTest:'Sito di prova: non è stato salvato nulla.', musicClosed:'Le richieste musicali al momento non sono aperte.',
+    musicMine:'La tua richiesta', musicRemoved:'Richiesta ritirata.', musicTest:'Sito di prova: non è stato salvato nulla.', testSaved:'Sito di prova: non è stato salvato nulla e non è stata inviata nessuna e-mail.', previewGift:'Anteprima: questa prenotazione è reale. Dopo, tutti gli ospiti vedranno il regalo come già scelto. Per annullare: nel foglio Geschenke svuotare «Reserviert_von».', musicClosed:'Le richieste musicali al momento non sono aperte.',
     musicHeartAria:'Cuore per «{title}»', musicAnon:'La lista è anonima: nessuno vede chi ha chiesto cosa.', musicLimitShort:'Limite raggiunto', musicClear:'Cancella la ricerca',
     weMarry:'Ci sposiamo', days:'Giorni', hours:'Ore', minutes:'Minuti', seconds:'Secondi', today:'Oggi è il grande giorno!', past:'Grazie di aver festeggiato con noi!',
     rsvpNow:'Conferma la presenza', rsvpBy:'Rispondi entro il {date}', newLabel:'Novità',
@@ -798,7 +802,7 @@ const T = {
     deadlinePassed:'La scadenza per confermare era il {date}. Puoi ancora rispondere, ma avvisa anche direttamente gli sposi.',
     deadlineClosed:'La scadenza per confermare era il {date}. Vi preghiamo di contattare direttamente gli sposi o i testimoni.', closedError:'La scadenza è passata. Contatta direttamente gli sposi.',
     thanksEyebrow:'Grazie', thanksDefault:'Grazie per aver festeggiato con noi! Qui potete condividere le vostre foto.', sharePhotos:'Condividi le foto',
-    previewBar:'Anteprima: vedete tutto. Gli ospiti vedono solo ciò che è pubblicato.', previewEnd:'Chiudi anteprima',
+    previewBar:'Anteprima: vedete tutto, anche ciò che gli ospiti non vedono ancora. Attenzione: iscrizioni, regali prenotati e richieste musicali vengono salvati davvero.', previewEnd:'Chiudi anteprima',
     hiddenNow:'Ancora nascosto per gli ospiti', hiddenFrom:'Visibile per gli ospiti dal {date}',
     gateHelp:'Il codice ospiti si trova sul save the date o sull’invito.',
     privacy:'I vostri dati li vedono solo gli sposi e i testimoni e servono solo per il matrimonio.',
@@ -861,7 +865,7 @@ const S = {
   contact: { name:'', email:'', phone:'', address:'', wa:false, done: store.get('pl_contact') || '', fresh:false },
   admin: { code: sess.get('pl_admin') || '', data: null, tab: 'overview', filter: 'all', q: '', busy: false, error: '',
     msg: { audience:'yes', titleDe:'', textDe:'', titleIt:'', textIt:'', email:true, news:true, team:true, confirm:false, busy:false, result:null },
-    wa: { tpl:'reminder', audience:'yes', de:'', it:'' }, qrCode: true, test: null,
+    wa: { tpl:'reminder', audience:'yes', de:'', it:'' }, qrCode: true, inv: { name:'', lang:'de', multi:null }, test: null,
     relDate: {}, relBusy: null, modeConfirm: null, modeBusy: false, modeMsg: '' }
 };
 if (params.get('code')) store.set('pl_code', params.get('code'));
@@ -894,7 +898,7 @@ function fmtDate(iso, opts){
 function zurichTime(iso, hhmm){
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(normIso(iso));
   if (!m) return null;
-  const tm = /^(\d{1,2}):(\d{2})/.exec(String(hhmm || '')) || [0, '12', '00'];
+  const u = /^(\d{1,2})(?:[:.](\d{2}))?\s*(?:uhr|h)?$/i.exec(String(hhmm || '').trim()), tm = u && +u[1] < 24 ? [0, u[1], u[2] || '00'] : [0, '12', '00'];
   const guess = Date.UTC(+m[1], +m[2]-1, +m[3], +tm[1], +tm[2]);
   let offset = 1;
   try {
@@ -1230,11 +1234,22 @@ async function demoApi(action, p){
 
 /* ---------- Server-Verbindung ---------- */
 const NUR_ANSEHEN = 'Auf der Test-Webseite kann man nur ansehen. Ändern bitte in der Verwaltung der richtigen Webseite.';
+/* Sind gerade sehr viele Gäste gleichzeitig da, lehnt Google einzelne Anfragen ab («zu viele gleichzeitige Aufrufe»).
+   Dann warten wir kurz und versuchen es von selbst nochmals. Wiederholt wird nur, was sicher nicht gespeichert wurde. */
+const GAST_AKTION = { content:1, rsvp:1, saveContact:1, reserveGift:1, music:1, uploadPhoto:1 };
 async function api(action, payload){
-  payload = payload || {};
-  if (DEMO) return demoApi(action, payload);
+  if (DEMO) return demoApi(action, payload || {});
+  for (let n = 0; ; n++) {
+    let res, err = null;
+    try { res = await apiOnce(action, payload || {}); } catch(e){ err = e; }
+    const voll = err ? (err.busy || (action === 'content' && err.name !== 'AbortError')) : !!(res && res.error === 'server');
+    if (!voll || !GAST_AKTION[action] || n >= 4) { if (err) throw err; return res; }
+    await sleep(1200 * Math.pow(1.7, n) + Math.random() * 1500);
+  }
+}
+async function apiOnce(action, payload){
   const ctrl = ('AbortController' in window) ? new AbortController() : null;
-  const timer = ctrl ? setTimeout(() => ctrl.abort(), action === 'uploadPhoto' || action === 'adminSendUpdate' ? 300000 : 45000) : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), /^(uploadPhoto|adminSendUpdate|adminSetMode|adminSendInvites)$/.test(action) ? 330000 : 60000) : null;
   try {
     const res = await fetch(CONFIG.API_URL, {
       method:'POST', redirect:'follow',
@@ -1243,7 +1258,8 @@ async function api(action, payload){
       signal: ctrl ? ctrl.signal : undefined
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    const j = await res.json();
+    let j; const txt = await res.text();
+    try { j = JSON.parse(txt); } catch(e){ const x = new Error('Antwort nicht lesbar'); x.busy = /^\s*</.test(txt); throw x; } // Fehlerseite von Google statt Antwort
     if (j && j.error === 'test_site') j.message = NUR_ANSEHEN;
     return j;
   } finally { if (timer) clearTimeout(timer); }
@@ -1395,7 +1411,7 @@ function siteLink(){ return S.content.settings.siteUrl || (location.protocol.ind
 function calEvent(){
   const st = S.content.settings;
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(normIso(st.date)); if (!m) return null;
-  const start = st.time ? zurichTime(st.date, st.time) : null;
+  const start = /^\d{1,2}(?:[:.]\d{2})?\s*(?:uhr|h)?$/i.test(String(st.time || '').trim()) ? zurichTime(st.date, st.time) : null;
   const utc = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const day = m[1] + m[2] + m[3];
   const next = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + 1)).toISOString().slice(0, 10).replace(/-/g, '');
@@ -1669,7 +1685,7 @@ function bindRsvpWindow(){
 /* ---------- Save the Date: Kontakt ---------- */
 function contactInner(){
   const C = S.contact;
-  if (C.done) return '<div class="done"><div class="seal">' + icon('mail') + '</div><h3>' + esc(t('stdThanks', { name: firstName(C.done) })) + '</h3><p>' + esc(C.fresh ? t('stdThanksText') : t('stdAlready')) + '</p>' +
+  if (C.done) return '<div class="done"><div class="seal">' + icon('mail') + '</div><h3>' + esc(t('stdThanks', { name: firstName(C.done) })) + '</h3><p>' + esc(C.fresh ? (isTestSite() ? t('testSaved') : t('stdThanksText')) : t('stdAlready')) + '</p>' +
     '<div class="actions"><button type="button" class="linkish" data-contact-again>' + esc(t('stdAgain')) + '</button></div></div>';
   return '<form id="contactForm" class="fields" novalidate>' +
     '<div class="row2"><div class="field" data-field="cName"><label for="cName">' + esc(t('name')) + ' *</label><input id="cName" data-cbind="name" autocomplete="name" value="' + esc(C.name) + '"></div>' +
@@ -1700,7 +1716,7 @@ function bindContact(){
       const res = await api('saveContact', { code: S.code, token: S.token, website: ($('#cWebsite') || {}).value || '',
         data: { name: C.name.trim(), email: C.email.trim(), phone: C.phone.trim(), address: C.address.trim(), lang: S.lang } });
       if (!res || !res.ok) throw new Error(res && res.error || 'error');
-      C.done = C.name.trim(); C.fresh = true; store.set('pl_contact', C.done);
+      C.done = C.name.trim(); C.fresh = true; if (!res.testSeite) store.set('pl_contact', C.done);
       refreshContact(); confetti();
     } catch(ex){ btn.disabled = false; btn.textContent = t('stdSend'); err.textContent = t('sendError'); }
   });
@@ -1849,7 +1865,7 @@ function rsvpInner(){
     return '<div class="done"><div class="seal">' + icon(yes ? 'heart' : 'check') + '</div><h3>' + esc(title) + '</h3>' +
       (S.rsvpDone.fresh && yes ? '<p class="thanks-sub">' + esc(n === 1 ? t('thanksSubOne') : t('thanksSub')) + '</p>' : '') +
       (yes ? '<p class="meta">' + esc(n === 1 ? t('personOne') : t('personsCount', { n })) + ' · ' + esc(R.persons.map(p => p.name || R.name).join(', ') + (R.kids ? ' + ' + kidsText(R.kids) : '')) + '</p>' : '') +
-      (S.rsvpDone.fresh ? '<p>' + esc(t('thanksMail')) + '</p>' : '') +
+      (S.rsvpDone.fresh ? '<p>' + esc(isTestSite() ? t('testSaved') : t('thanksMail')) + '</p>' : '') +
       (closed ? '<p class="notice">' + esc(t('deadlineClosed', { date: dl })) + '</p>' :
       '<div class="actions">' + ($('#rsvpDialog') || S.view === 'site' ? '<button type="button" class="btn btn-sm" data-rsvp-close>' + esc(t('closeWin')) + '</button>' : '') +
       '<button type="button" class="btn btn-ghost btn-sm" data-rsvp-edit>' + esc(t('edit')) + '</button><button type="button" class="linkish" data-rsvp-new>' + esc(t('otherRsvp')) + '</button></div>') + '</div>';
@@ -1947,7 +1963,7 @@ async function submitRsvp(e){
     const res = await api('rsvp', { code: S.code, token: S.token, website: ($('#rWebsite') || {}).value || '', data, preview: S.preview, adminCode: S.preview ? S.admin.code : undefined });
     if (res && res.error === 'closed') { btn.disabled = false; btn.textContent = S.editing ? t('save') : t('send'); err.textContent = t('closedError'); return; }
     if (!res || !res.ok) throw new Error(res && res.error || 'error');
-    R.id = res.id; if (!S.token) S.token = res.id; store.set('pl_rsvp', res.id);
+    R.id = res.id; if (!res.testSeite) { if (!S.token) S.token = res.id; store.set('pl_rsvp', res.id); }
     if (R.attending) R.persons.forEach((p, i) => { if (!p.name) p.name = i === 0 ? R.name : p.name; });
     S.rsvpDone = { attending: R.attending, fresh: true }; S.editing = false;
     refreshRsvp();
@@ -1979,6 +1995,8 @@ function bindGifts(){
   if (cc) cc.addEventListener('click', () => copyText(tx(S.content.settings.contribution), t('textCopied'), $('#contribText')));
   $$('[data-gift]', box).forEach(b => b.addEventListener('click', () => openGiftModal(b.dataset.gift)));
 }
+/* Test-Webseite: der Server liefert dort den Entwurf (draft) und speichert nichts */
+function isTestSite(){ return !!(S.content && S.content.settings && S.content.settings.draft); }
 function openGiftModal(id){
   const gift = S.content.gifts.find(g => g.id === id); if (!gift) return;
   const prev = document.activeElement;
@@ -1986,7 +2004,7 @@ function openGiftModal(id){
   wrap.className = 'modal';
   wrap.innerHTML = '<div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="gmTitle"><p class="eyebrow">' + esc(t('giftModalTitle')) + '</p><h3 id="gmTitle">' + esc(tx(gift.title)) + '</h3>' +
     '<form id="gmForm" class="fields" novalidate><div class="field"><label for="gmName">' + esc(t('giftModalText')) + '</label><input id="gmName" autocomplete="name" value="' + esc(S.rsvp.name) + '"></div>' +
-    '<p class="form-error" id="gmErr" role="alert"></p><div class="actions"><button type="button" class="btn btn-sm btn-ghost" data-close>' + esc(t('cancel')) + '</button><button type="submit" class="btn btn-sm" id="gmOk">' + esc(t('reserve')) + '</button></div></form></div>';
+    (S.preview && !isTestSite() ? '<p class="hint" id="gmPreview" style="color:var(--terra,#B4532A)">' + esc(t('previewGift')) + '</p>' : '') + '<p class="form-error" id="gmErr" role="alert"></p><div class="actions"><button type="button" class="btn btn-sm btn-ghost" data-close>' + esc(t('cancel')) + '</button><button type="submit" class="btn btn-sm" id="gmOk">' + esc(t('reserve')) + '</button></div></form></div>';
   document.body.appendChild(wrap);
   const close = () => { wrap.remove(); document.removeEventListener('keydown', onKey); if (prev && prev.focus) prev.focus(); };
   const onKey = e => { if (e.key === 'Escape') close(); };
@@ -2001,6 +2019,7 @@ function openGiftModal(id){
     try {
       const res = await api('reserveGift', { code: S.code, token: S.token, id, name, preview: S.preview, adminCode: S.preview ? S.admin.code : undefined });
       if (res && res.error === 'closed') { toast(t('closedGifts')); return; }
+      if (res && res.ok && res.testSeite) { close(); toast(t('testSaved')); return; }
       if (res.ok) { gift.reserved = true; close(); refreshGifts(); toast(t('giftThanks', { title: tx(gift.title) })); }
       else if (res.error === 'taken') { gift.reserved = true; close(); refreshGifts(); toast(t('giftLate')); }
       else throw new Error(res.error);
@@ -2039,7 +2058,7 @@ function musicLeftText(){ const l = musicLeft(); return l ? (l === 1 ? t('musicL
 function songArt(x, cls){ return x.art ? '<img class="art' + (cls || '') + '" src="' + esc(x.art) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<span class="art empty' + (cls || '') + '">' + icon('note') + '</span>'; }
 function songRow(x, i){
   return '<li class="song' + (x.mine ? ' mine' : '') + (S.music.flash === x.id ? ' flash' : '') + '" data-song="' + esc(x.id) + '"><span class="rank">' + (i + 1) + '</span>' + songArt(x) +
-    '<span class="song-txt"><b>' + esc(x.title) + '</b><span>' + esc(x.artist || '') + (x.mine ? '<em class="mine-tag">' + esc(t('musicMine')) + '</em>' : '') + '</span></span>' +
+    '<span class="song-txt"><b>' + esc(x.title) + '</b><span class="song-sub"><span class="song-artist">' + esc(x.artist || '') + '</span>' + (x.mine ? '<em class="mine-tag">' + esc(t('musicMine')) + '</em>' : '') + '</span></span>' +
     '<button type="button" class="heart" data-vote="' + esc(x.id) + '" aria-pressed="' + !!x.voted + '" aria-label="' + esc(t('musicHeartAria', { title: x.title })) + '">' + icon('heart') + '<span>' + (Number(x.votes) || 0) + '</span></button></li>';
 }
 function musicListInner(){
@@ -2413,7 +2432,8 @@ function adminOverview(){
       (st.sheetUrl ? '<li><a href="' + esc(st.sheetUrl) + '" target="_blank" rel="noopener">Google Sheet öffnen</a> (Inhalte und Anmeldungen bearbeiten)</li>' : '<li>Google Sheet: im Demo-Modus nicht verbunden</li>') +
       (st.photosUrl ? '<li><a href="' + esc(st.photosUrl) + '" target="_blank" rel="noopener">Foto-Ordner öffnen</a>' + (st.photos != null ? ' (' + st.photos + ' Fotos)' : '') + '</li>' : '<li>Foto-Ordner: ' + (st.photos || 0) + ' Fotos hochgeladen</li>') +
       '<li>Gästecode: <b>' + esc(st.guestCode || '') + '</b></li>' +
-      (st.deadline ? '<li>Anmeldeschluss: <b>' + esc(fmtDate(st.deadline)) + '</b></li>' : '') + '</ul></section></div>';
+      (st.deadline ? '<li>Anmeldeschluss: <b>' + esc(fmtDate(st.deadline)) + '</b></li>' : '') +
+      '<li>Version: Webseite <b>' + VERSION + '</b>' + (DEMO ? '' : ', Script <b>' + esc(st.version || 'älter') + '</b>') + '</li></ul></section></div>';
 }
 function musicAdminBox(m, st){
   return '<section class="box"><h2>Musikwünsche</h2>' +
@@ -2450,12 +2470,20 @@ function adminGuests(){
       '<td><span class="sub">' + esc(g.email) + '</span>' + (g.phone ? '<span class="sub">' + esc(g.phone) + '</span>' : '') + (g.address ? '<span class="sub addr">' + esc(g.address).replace(/\n/g, ', ') + '</span>' : '') + '</td><td>' + esc(g.message || '') + '</td></tr>').join('')
       : '<tr><td colspan="' + (stayCol ? 9 : 8) + '">Keine Einträge.</td></tr>') + '</tbody></table></div>';
 }
+function msgCount(){
+  const M = S.admin.msg, d = S.admin.data;
+  if (M.audience === 'everyone') return d.guests.length + (d.contacts || []).filter(c => !c.registered).length;
+  return M.audience === 'all' ? d.guests.length : d.stats.yes;
+}
 function adminMessage(){
   const A = S.admin, M = A.msg, d = A.data;
-  const n = M.audience === 'all' ? d.guests.length : d.stats.yes;
+  // In der Save-the-Date-Phase gibt es noch keine Antworten: dann ist «Alle, auch Save-the-Date-Kontakte» vorausgewählt
+  if (!M.audTouched) M.audience = (d.status && d.status.mode === 'std') ? 'everyone' : 'yes';
+  const nEveryone = d.guests.length + (d.contacts || []).filter(c => !c.registered).length;
+  const n = msgCount();
   const chip = (k, l) => '<button type="button" class="chip" data-aud="' + k + '" aria-pressed="' + (M.audience === k) + '">' + l + '</button>';
   return '<div class="cols"><section class="box" style="grid-column:1/-1"><h2>Update an die Gäste</h2><p>Zum Beispiel eine neue Uhrzeit, ein anderer Ort oder eine Erinnerung an den Anmeldeschluss. Die Gäste bekommen die Nachricht in ihrer Sprache.</p>' +
-    '<div class="toolbar"><span class="label">Empfänger</span>' + chip('yes', 'Nur Zusagen (' + d.stats.yes + ')') + chip('all', 'Alle Antworten (' + d.guests.length + ')') + '</div>' +
+    '<div class="toolbar"><span class="label">Empfänger</span>' + chip('yes', 'Nur Zusagen (' + d.stats.yes + ')') + chip('all', 'Alle Antworten (' + d.guests.length + ')') + chip('everyone', 'Alle, auch Save-the-Date-Kontakte (' + nEveryone + ')') + '</div>' +
     '<form id="msgForm" class="fields" novalidate><div class="row2"><div class="field"><label for="mTitleDe">Titel Deutsch *</label><input id="mTitleDe" data-msg="titleDe" value="' + esc(M.titleDe) + '" placeholder="z.B. Neue Zeit für den Apéro"></div>' +
       '<div class="field"><label for="mTitleIt">Titel Italienisch</label><input id="mTitleIt" data-msg="titleIt" value="' + esc(M.titleIt) + '" placeholder="es. Nuovo orario per l’aperitivo"></div></div>' +
       '<div class="row2"><div class="field"><label for="mTextDe">Text Deutsch</label><textarea id="mTextDe" data-msg="textDe" rows="5">' + esc(M.textDe) + '</textarea></div>' +
@@ -2501,7 +2529,46 @@ function adminQr(){
     '<label class="check"><input type="checkbox" id="qrCode"' + (A.qrCode ? ' checked' : '') + '> Gästecode im Link (Gäste müssen ihn nicht eintippen)</label>' +
     '<div class="qr-frame" id="qr" data-url="' + esc(url) + '"></div><p class="url">' + esc(url) + '</p>' +
     '<p class="hint">Bild speichern: lange auf den Code drücken (Handy) oder Rechtsklick und «Bild speichern unter» (Computer).</p>' +
-    (!st.siteUrl && !DEMO ? '<p class="form-error">Tipp: Trag im Google Sheet unter «Webseite_URL» die richtige Adresse ein.</p>' : '') + '</section></div>';
+    (!st.siteUrl && !DEMO ? '<p class="form-error">Tipp: Trag im Google Sheet unter «Webseite_URL» die richtige Adresse ein.</p>' : '') + '</section>' + inviteBox(url) + '</div>';
+}
+/* Persönliche Nachricht zum Kopieren: Name eintippen, Text kopieren, in WhatsApp oder Mail einfügen.
+   Save the Date: ohne Frist. Einladung: mit Link zur Anmeldung und Anmeldeschluss. */
+function dateIn(lang, iso, opts){ const keep = S.lang; S.lang = lang; try { return fmtDate(iso, opts); } finally { S.lang = keep; } }
+function inviteMulti(){ const V = S.admin.inv; return V.multi != null ? V.multi : (!V.name.trim() || /famil|\bfam\b|&|\+|,|\s(und|e|ed)\s/i.test(V.name)); }
+function inviteText(url){
+  const V = S.admin.inv, st = S.admin.data.status || {}, it = V.lang === 'it', ihr = inviteMulti(), name = V.name.trim().replace(/\s+/g, ' ');
+  const link = url + (url.includes('?') ? '&' : '?') + 'lang=' + V.lang, code = String(st.guestCode || ''), imLink = /[?&]code=/.test(url), std = st.mode === 'std';
+  const tag = st.date ? (it ? dateIn('it', st.date, { weekday:'long' }).replace(', ', ' ') : dateIn('de', st.date, { weekday:'long' })) : '', frist = st.deadline ? dateIn(V.lang, st.deadline) : '', paar = st.couple || '';
+  const z = it ? [
+    'Ciao ' + (name || (ihr ? 'a tutti' : '')), '',
+    std ? 'Ci sposiamo!' + (tag ? ' ' + (ihr ? 'Segnatevi' : 'Segnati') + ' la data: ' + tag + '.' : '') : 'Ci sposiamo' + (tag ? ' ' + tag : '') + ' e vorremmo festeggiare con ' + (ihr ? 'voi' : 'te') + '!', '',
+    std ? 'Sul nostro sito ' + (ihr ? 'potete salvare la data nel calendario e lasciarci il vostro indirizzo' : 'puoi salvare la data nel calendario e lasciarci il tuo indirizzo') + '. Così ' + (ihr ? 'vi' : 'ti') + ' mandiamo l’invito:'
+        : 'Tutte le informazioni e il modulo per rispondere sono sul nostro sito:', link, '',
+    code ? (imLink ? 'Se il sito chiede un codice: ' : (ihr ? 'Il vostro codice: ' : 'Il tuo codice: ')) + code : null, code ? '' : null,
+    !std && frist ? (ihr ? 'Fateci sapere entro il ' + frist + ' se ci sarete.' : 'Facci sapere entro il ' + frist + ' se ci sarai.') : null, !std && frist ? '' : null,
+    'Non vediamo l’ora di festeggiare con ' + (ihr ? 'voi' : 'te') + '!', paar
+  ] : [
+    'Hallo ' + (name || (ihr ? 'zusammen' : '')), '',
+    std ? 'Wir heiraten!' + (tag ? ' ' + (ihr ? 'Haltet euch' : 'Halte dir') + ' dieses Datum frei: ' + tag + '.' : '') : 'Wir heiraten' + (tag ? ' am ' + tag + ',' : '') + ' und möchten mit ' + (ihr ? 'euch' : 'dir') + ' feiern!', '',
+    std ? 'Auf unserer Webseite ' + (ihr ? 'könnt ihr das Datum im Kalender speichern und uns eure Adresse geben' : 'kannst du das Datum im Kalender speichern und uns deine Adresse geben') + '. Dann schicken wir ' + (ihr ? 'euch' : 'dir') + ' die Einladung:'
+        : 'Alle Infos und die Anmeldung ' + (ihr ? 'findet ihr' : 'findest du') + ' auf unserer Webseite:', link, '',
+    code ? (imLink ? 'Falls die Seite nach einem Code fragt: ' : (ihr ? 'Euer Gästecode: ' : 'Dein Gästecode: ')) + code : null, code ? '' : null,
+    !std && frist ? (ihr ? 'Bitte gebt uns bis ' + frist + ' Bescheid, ob ihr dabei seid.' : 'Bitte gib uns bis ' + frist + ' Bescheid, ob du dabei bist.') : null, !std && frist ? '' : null,
+    'Wir freuen uns auf ' + (ihr ? 'euch' : 'dich') + '!', paar
+  ];
+  return z.filter(x => x !== null).join('\n').replace(/^(Hallo|Ciao) \n/, '$1\n').trim();
+}
+function inviteBox(url){
+  const V = S.admin.inv, st = S.admin.data.status || {}, ihr = inviteMulti();
+  const chip = (attr, k, l, on) => '<button type="button" class="chip" ' + attr + '="' + k + '" aria-pressed="' + on + '">' + l + '</button>';
+  return '<section class="box inv-box"><h2>Persönliche Nachricht</h2><p>Namen eintippen, Nachricht kopieren und in WhatsApp oder in einer Mail einfügen.</p>' +
+    '<div class="field"><label for="invName">1. Name</label><input id="invName" value="' + esc(V.name) + '" placeholder="z.B. Familie Mustermann" autocomplete="off" maxlength="120"></div>' +
+    '<div class="toolbar" style="margin:14px 0 0"><span class="label">Sprache</span>' + chip('data-invlang', 'de', 'Deutsch', V.lang === 'de') + chip('data-invlang', 'it', 'Italiano', V.lang === 'it') + '</div>' +
+    '<div class="toolbar" style="margin:10px 0 14px"><span class="label">Für</span>' + chip('data-invmulti', '0', 'eine Person (du)', !ihr) + chip('data-invmulti', '1', 'mehrere (ihr)', ihr) + '</div>' +
+    '<div class="field"><label for="invText">2. Nachricht</label><textarea id="invText" rows="14" data-url="' + esc(url) + '">' + esc(inviteText(url)) + '</textarea></div>' +
+    '<div class="actions"><button type="button" class="btn" data-inv-copy>3. Nachricht kopieren</button></div>' +
+    '<p class="hint">' + (st.mode === 'std' ? 'Im Moment ist die Phase «Save the Date»: Die Nachricht lädt zum Vormerken ein. Nach dem Umschalten auf «Einladung» steht hier der Text mit Anmeldung und Anmeldeschluss.'
+      : 'Im Moment ist die Phase «Einladung»: Die Nachricht enthält den Anmeldeschluss' + (st.deadline ? '.' : ', sobald er in der Tabelle steht.')) + ' Den Text könnt ihr vor dem Kopieren noch ändern.</p></section>';
 }
 function drawQr(){
   const el = $('#qr'); if (!el) return;
@@ -2552,13 +2619,14 @@ function bindAdmin(){
       : [['Name','Antwort','Erwachsene','Kinder','Personen & Menü','Allergien','Übernachtung','E-Mail','Telefon','Postadresse','Sprache','Nachricht']].concat(A.data.guests.map(g => [g.name, g.attending ? 'Zusage' : 'Absage', g.adults || 0, g.kids || 0, g.namesMenu, g.allergies, g.attending ? (g.stay || '') : '', g.email, g.phone, String(g.address || '').replace(/\n/g, ', '), g.lang, g.message]));
     copyText(rows.map(r => r.map(v => String(v == null ? '' : v).replace(/[\t\n]/g, ' ')).join('\t')).join('\n'), 'Liste kopiert. In Excel oder Numbers einfügen.');
   });
-  $$('[data-aud]').forEach(b => b.addEventListener('click', () => { A.msg.audience = b.dataset.aud; A.msg.confirm = false; render(); }));
+  $$('[data-aud]').forEach(b => b.addEventListener('click', () => { A.msg.audience = b.dataset.aud; A.msg.audTouched = true; A.msg.confirm = false; render(); }));
   $$('[data-msg]').forEach(i => i.addEventListener('input', () => { A.msg[i.dataset.msg] = i.value; }));
   $$('[data-msgc]').forEach(i => i.addEventListener('change', () => { A.msg[i.dataset.msgc] = i.checked; }));
   const mf = $('#msgForm'); if (mf) mf.addEventListener('submit', e => {
     e.preventDefault();
     if (!A.msg.titleDe.trim()) { $('#msgErr').textContent = 'Bitte gib mindestens einen deutschen Titel ein.'; $('#mTitleDe').focus(); return; }
     if (!A.msg.email && !A.msg.news) { $('#msgErr').textContent = 'Wähle «Per E-Mail» oder «Auf der Webseite zeigen».'; return; }
+    if (A.msg.email && !A.msg.news && msgCount() === 0) { $('#msgErr').textContent = 'In dieser Empfängergruppe ist noch niemand. Wähle eine andere Gruppe.'; return; }
     A.msg.confirm = true; A.msg.result = null; render();
   });
   const mc = $('[data-msg-cancel]'); if (mc) mc.addEventListener('click', () => { A.msg.confirm = false; render(); });
@@ -2584,6 +2652,21 @@ function bindAdmin(){
     if (DEMO) { e.preventDefault(); toast('Demo: Hier würde WhatsApp mit der fertigen Nachricht öffnen.'); }
     setTimeout(render, 50);
   }));
+  const iv = $('#invText'); if (iv) {
+    const hoch = () => { iv.style.height = 'auto'; iv.style.height = (iv.scrollHeight + 4) + 'px'; };
+    iv.addEventListener('input', hoch); hoch();
+    const neu = () => { iv.value = inviteText(iv.dataset.url); hoch(); const m = inviteMulti(); $$('[data-invmulti]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.invmulti === '1') === m))); $$('[data-invlang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.invlang === A.inv.lang))); };
+    const nm = $('#invName'); nm.addEventListener('input', () => { A.inv.name = nm.value; neu(); });
+    $$('[data-invlang]').forEach(b => b.addEventListener('click', () => { A.inv.lang = b.dataset.invlang; neu(); }));
+    $$('[data-invmulti]').forEach(b => b.addEventListener('click', () => { A.inv.multi = b.dataset.invmulti === '1'; neu(); }));
+    $('[data-inv-copy]').addEventListener('click', async () => {
+      if (!A.inv.name.trim()) { toast('Zuerst einen Namen eintippen.'); nm.focus(); return; }
+      let ok = true; try { await navigator.clipboard.writeText(iv.value); } catch(e){ ok = false; }
+      if (!ok) { iv.focus(); iv.select(); try { ok = document.execCommand('copy'); } catch(e){ ok = false; } }
+      toast(ok ? 'Nachricht für ' + A.inv.name.trim() + ' kopiert. Jetzt in WhatsApp oder Mail einfügen.' : 'Text ist markiert: bitte von Hand kopieren.');
+      A.inv.multi = null; // beim nächsten Namen wieder automatisch du/ihr
+    });
+  }
   const qc = $('#qrCode'); if (qc) qc.addEventListener('change', () => { A.qrCode = qc.checked; render(); });
   $$('[data-mode]').forEach(b => b.addEventListener('click', () => {
     if (b.dataset.mode === A.data.status.mode) { A.modeConfirm = null; render({ keepScroll: true }); return; }
@@ -2722,6 +2805,7 @@ async function loadContent(fromGate){
     const res = await api('content', { code: S.code, token: S.token, device: deviceId(), preview: S.preview, adminCode: S.preview ? S.admin.code : undefined });
     if (!res.ok) {
       if (S.token && res.error === 'code' && S.code) { S.token = ''; store.del('pl_rsvp'); return loadContent(fromGate); }
+      if (res.error !== 'code') { S.view = 'error'; render(); return; } // Server gerade überlastet: nicht behaupten, der Code sei falsch
       S.view = 'gate'; render({ err: fromGate || !!S.code }); return;
     }
     if (S.code) store.set('pl_code', S.code);
